@@ -1,4 +1,4 @@
-﻿namespace NAPS2.Scan;
+namespace NAPS2.Scan;
 
 /// <summary>
 /// Scanning options specific to the TWAIN driver.
@@ -29,6 +29,20 @@ public class TwainOptions
     /// By default they are excluded, since NAPS2 supports using WIA devices directly.
     /// </summary>
     public bool IncludeWiaDevices { get; set; }
+
+    /// <summary>
+    /// Whether to let the TWAIN driver detect the page and crop to it (ICAP_AUTOMATICBORDERDETECTION, with
+    /// ICAP_UNDEFINEDIMAGESIZE), instead of scanning the fixed area given by ScanOptions.PageSize and PageAlign. Many
+    /// document scanners (e.g. Kodak, Fujitsu) do this in the driver or firmware more accurately than cropping afterwards,
+    /// but only when no fixed frame is set. If the driver doesn't support it, the fixed area is used as usual.
+    /// </summary>
+    public bool AutoCropInDriver { get; set; }
+
+    /// <summary>
+    /// Whether to let the TWAIN driver straighten pages that are fed at a slight angle (ICAP_AUTOMATICDESKEW). Ignored if
+    /// the driver doesn't support it.
+    /// </summary>
+    public bool AutoDeskewInDriver { get; set; }
 }
 
 /// <summary>

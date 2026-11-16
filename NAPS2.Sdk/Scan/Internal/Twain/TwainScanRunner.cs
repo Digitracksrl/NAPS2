@@ -383,6 +383,69 @@ internal class TwainScanRunner
                 break;
         }
 
+        // Automatic deskew in the driver
+        if (_options.TwainOptions.AutoDeskewInDriver)
+        {
+            TrySetTrue(source.Capabilities.ICapAutomaticDeskew, "ICAP_AUTOMATICDESKEW");
+        }
+
+        // Automatic border detection in the driver: the page size and position come from the driver, so no fixed frame
+        if (_options.TwainOptions.AutoCropInDriver && TryAutoCropInDriver(source))
+        {
+            _logger.LogDebug("NAPS2.TW - Page size detected by the driver");
+        }
+        else
+        {
+            SetFrame(source);
+        }
+
+        // Brightness, Contrast
+        // Conveniently, the range of values used in settings (-1000 to +1000) is the same range TWAIN supports
+        if (!_options.BrightnessContrastAfterScan)
+        {
+            source.Capabilities.ICapBrightness.SetValue(_options.Brightness);
+            source.Capabilities.ICapContrast.SetValue(_options.Contrast);
+        }
+
+        // Resolution
+        SetClosest(source.Capabilities.ICapXResolution, _options.Dpi);
+        SetClosest(source.Capabilities.ICapYResolution, _options.Dpi);
+    }
+
+    /// <summary>
+    /// Asks the driver to detect the page and crop to it. Per the TWAIN spec, ICAP_UNDEFINEDIMAGESIZE has to be enabled
+    /// before ICAP_AUTOMATICBORDERDETECTION, and the supported size set to none (no fixed paper size).
+    /// </summary>
+    private bool TryAutoCropInDriver(DataSource source)
+    {
+        var caps = source.Capabilities;
+        if (!caps.ICapAutomaticBorderDetection.IsSupported || !caps.ICapAutomaticBorderDetection.CanSet)
+        {
+            _logger.LogDebug("NAPS2.TW - ICAP_AUTOMATICBORDERDETECTION not supported, using a fixed frame");
+            return false;
+        }
+        if (caps.ICapSupportedSizes.IsSupported && caps.ICapSupportedSizes.CanSet)
+        {
+            caps.ICapSupportedSizes.SetValue(SupportedSize.None);
+        }
+        TrySetTrue(caps.ICapUndefinedImageSize, "ICAP_UNDEFINEDIMAGESIZE");
+        return TrySetTrue(caps.ICapAutomaticBorderDetection, "ICAP_AUTOMATICBORDERDETECTION");
+    }
+
+    private bool TrySetTrue(ICapWrapper<BoolType> cap, string name)
+    {
+        if (!cap.IsSupported || !cap.CanSet)
+        {
+            _logger.LogDebug("NAPS2.TW - {Cap} not supported", name);
+            return false;
+        }
+        var rc = cap.SetValue(BoolType.True);
+        _logger.LogDebug("NAPS2.TW - Set {Cap}: {Rc}", name, rc);
+        return rc == ReturnCode.Success;
+    }
+
+    private void SetFrame(DataSource source)
+    {
         // Page Size, Horizontal Align
         float pageWidth = _options.PageSize!.WidthInThousandthsOfAnInch / 1000.0f;
         float pageHeight = _options.PageSize.HeightInThousandthsOfAnInch / 1000.0f;
@@ -405,18 +468,6 @@ internal class TwainScanRunner
             Bottom = pageHeight
         };
         source.DGImage.ImageLayout.Set(imageLayout);
-
-        // Brightness, Contrast
-        // Conveniently, the range of values used in settings (-1000 to +1000) is the same range TWAIN supports
-        if (!_options.BrightnessContrastAfterScan)
-        {
-            source.Capabilities.ICapBrightness.SetValue(_options.Brightness);
-            source.Capabilities.ICapContrast.SetValue(_options.Contrast);
-        }
-
-        // Resolution
-        SetClosest(source.Capabilities.ICapXResolution, _options.Dpi);
-        SetClosest(source.Capabilities.ICapYResolution, _options.Dpi);
     }
 
     private void SetClosest(ICapWrapper<TWFix32> cap, int value)
