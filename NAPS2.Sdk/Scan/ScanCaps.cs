@@ -30,4 +30,9 @@ public class ScanCaps
     /// Capabilities specific to the Duplex paper source.
     /// </summary>
     public PerSourceCaps? DuplexCaps { get; init; }
+
+    /// <summary>
+    /// Image processing the driver can do by itself (TWAIN only), so it doesn't need to be done after scanning.
+    /// </summary>
+    public DriverProcessingCaps? DriverProcessingCaps { get; init; }
 }

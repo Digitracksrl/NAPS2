@@ -152,7 +152,16 @@ internal class LocalTwainController : ITwainController
                         },
                         FlatbedCaps = flatbedCaps,
                         FeederCaps = feederCaps,
-                        DuplexCaps = supportsDuplex ? feederCaps : null
+                        DuplexCaps = supportsDuplex ? feederCaps : null,
+                        DriverProcessingCaps = new DriverProcessingCaps
+                        {
+                            SupportsAutoCrop = ds.Capabilities.ICapAutomaticBorderDetection.IsSupported &&
+                                               ds.Capabilities.ICapAutomaticBorderDetection.CanSet,
+                            SupportsAutoDeskew = ds.Capabilities.ICapAutomaticDeskew.IsSupported &&
+                                                 ds.Capabilities.ICapAutomaticDeskew.CanSet,
+                            SupportsDiscardBlankPages = ds.Capabilities.ICapAutoDiscardBlankPages.IsSupported &&
+                                                        ds.Capabilities.ICapAutoDiscardBlankPages.CanSet
+                        }
                     };
                 }
                 finally

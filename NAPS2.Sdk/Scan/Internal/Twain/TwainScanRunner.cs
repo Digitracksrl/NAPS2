@@ -389,6 +389,21 @@ internal class TwainScanRunner
             TrySetTrue(source.Capabilities.ICapAutomaticDeskew, "ICAP_AUTOMATICDESKEW");
         }
 
+        // Blank page discarding in the driver
+        if (_options.TwainOptions.AutoDiscardBlankPagesInDriver)
+        {
+            var cap = source.Capabilities.ICapAutoDiscardBlankPages;
+            if (cap.IsSupported && cap.CanSet)
+            {
+                var rc = cap.SetValue(BlankPage.Auto);
+                _logger.LogDebug("NAPS2.TW - Set ICAP_AUTODISCARDBLANKPAGES: {Rc}", rc);
+            }
+            else
+            {
+                _logger.LogDebug("NAPS2.TW - ICAP_AUTODISCARDBLANKPAGES not supported");
+            }
+        }
+
         // Automatic border detection in the driver: the page size and position come from the driver, so no fixed frame
         if (_options.TwainOptions.AutoCropInDriver && TryAutoCropInDriver(source))
         {

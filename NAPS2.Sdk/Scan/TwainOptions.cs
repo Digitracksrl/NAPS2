@@ -43,6 +43,13 @@ public class TwainOptions
     /// the driver doesn't support it.
     /// </summary>
     public bool AutoDeskewInDriver { get; set; }
+
+    /// <summary>
+    /// Whether to let the TWAIN driver discard blank pages (ICAP_AUTODISCARDBLANKPAGES set to TWBP_AUTO), using the
+    /// driver's own blank detection. Ignored if the driver doesn't support it; ScanCaps.DriverProcessingCaps says whether
+    /// it does, so ScanOptions.ExcludeBlankPages can be used instead.
+    /// </summary>
+    public bool AutoDiscardBlankPagesInDriver { get; set; }
 }
 
 /// <summary>
