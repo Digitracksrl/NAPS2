@@ -389,6 +389,12 @@ internal class TwainScanRunner
             TrySetTrue(source.Capabilities.ICapAutomaticDeskew, "ICAP_AUTOMATICDESKEW");
         }
 
+        // Automatic rotation to the reading orientation in the driver
+        if (_options.TwainOptions.AutoRotateInDriver)
+        {
+            TrySetTrue(source.Capabilities.ICapAutomaticRotate, "ICAP_AUTOMATICROTATE");
+        }
+
         // Blank page discarding in the driver
         if (_options.TwainOptions.AutoDiscardBlankPagesInDriver)
         {

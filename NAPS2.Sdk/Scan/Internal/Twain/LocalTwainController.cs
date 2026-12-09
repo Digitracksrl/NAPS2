@@ -160,7 +160,9 @@ internal class LocalTwainController : ITwainController
                             SupportsAutoDeskew = ds.Capabilities.ICapAutomaticDeskew.IsSupported &&
                                                  ds.Capabilities.ICapAutomaticDeskew.CanSet,
                             SupportsDiscardBlankPages = ds.Capabilities.ICapAutoDiscardBlankPages.IsSupported &&
-                                                        ds.Capabilities.ICapAutoDiscardBlankPages.CanSet
+                                                        ds.Capabilities.ICapAutoDiscardBlankPages.CanSet,
+                            SupportsAutoRotate = ds.Capabilities.ICapAutomaticRotate.IsSupported &&
+                                                 ds.Capabilities.ICapAutomaticRotate.CanSet
                         }
                     };
                 }

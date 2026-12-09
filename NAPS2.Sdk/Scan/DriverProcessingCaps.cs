@@ -20,4 +20,9 @@ public class DriverProcessingCaps
     /// The driver can discard blank pages (ICAP_AUTODISCARDBLANKPAGES). See TwainOptions.AutoDiscardBlankPagesInDriver.
     /// </summary>
     public bool SupportsDiscardBlankPages { get; init; }
+
+    /// <summary>
+    /// The driver can turn each page to its reading orientation (ICAP_AUTOMATICROTATE). See TwainOptions.AutoRotateInDriver.
+    /// </summary>
+    public bool SupportsAutoRotate { get; init; }
 }

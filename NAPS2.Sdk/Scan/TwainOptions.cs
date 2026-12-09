@@ -50,6 +50,12 @@ public class TwainOptions
     /// it does, so ScanOptions.ExcludeBlankPages can be used instead.
     /// </summary>
     public bool AutoDiscardBlankPagesInDriver { get; set; }
+
+    /// <summary>
+    /// Whether to let the TWAIN driver turn each page to its reading orientation (ICAP_AUTOMATICROTATE), e.g. a page fed
+    /// upside down. Ignored if the driver doesn't support it; ScanCaps.DriverProcessingCaps says whether it does.
+    /// </summary>
+    public bool AutoRotateInDriver { get; set; }
 }
 
 /// <summary>
