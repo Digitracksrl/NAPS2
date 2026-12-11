@@ -33,6 +33,8 @@ internal class RemotePostProcessor : IRemotePostProcessor
     public ProcessedImage? PostProcess(IMemoryImage image, ScanOptions options,
         PostProcessingContext postProcessingContext)
     {
+        // The side reported by the driver is attached to the image the driver gave us, before any transform replaces it
+        var driverPageSide = DriverPageSides.Take(image);
         image = DoInitialTransforms(image, options);
         try
         {
@@ -50,7 +52,7 @@ internal class RemotePostProcessor : IRemotePostProcessor
 
             var scannedImage = _scanningContext.CreateProcessedImage(image, options.MaxQuality,
                 options.Quality, options.PageSize);
-            DoRevertibleTransforms(ref scannedImage, ref image, options, postProcessingContext);
+            DoRevertibleTransforms(ref scannedImage, ref image, options, postProcessingContext, driverPageSide);
             postProcessingContext.TempPath = SaveForBackgroundOcr(image, options);
             return scannedImage;
         }
@@ -135,11 +137,12 @@ internal class RemotePostProcessor : IRemotePostProcessor
 
     // TODO: This is more than just transforms.
     private void DoRevertibleTransforms(ref ProcessedImage processedImage, ref IMemoryImage image, ScanOptions options,
-        PostProcessingContext postProcessingContext)
+        PostProcessingContext postProcessingContext, PageSide driverPageSide = PageSide.Unknown)
     {
         var data = processedImage.PostProcessingData with
         {
-            PageNumber = postProcessingContext.PageNumber
+            PageNumber = postProcessingContext.PageNumber,
+            DriverPageSide = driverPageSide
         };
 
         if ((!options.UseNativeUI && options.BrightnessContrastAfterScan) ||

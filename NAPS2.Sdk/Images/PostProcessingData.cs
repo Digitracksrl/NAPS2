@@ -17,4 +17,10 @@ public record PostProcessingData(
     public PostProcessingData() : this(null, null, 0, PageSide.Unknown, Barcode.NoDetection, null, null)
     {
     }
+
+    /// <summary>
+    /// The side of the sheet as reported by the driver (TWAIN TWEI_PAGESIDE, with TwainOptions.ReportPageSide), or Unknown
+    /// if the driver didn't report it. Unlike PageSide, it's never guessed from the page order.
+    /// </summary>
+    public PageSide DriverPageSide { get; init; } = PageSide.Unknown;
 }

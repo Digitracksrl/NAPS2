@@ -56,6 +56,13 @@ public class TwainOptions
     /// upside down. Ignored if the driver doesn't support it; ScanCaps.DriverProcessingCaps says whether it does.
     /// </summary>
     public bool AutoRotateInDriver { get; set; }
+
+    /// <summary>
+    /// Whether to ask the TWAIN driver which side of the sheet each image is (ICAP_EXTIMAGEINFO, TWEI_PAGESIDE). When the
+    /// driver reports it, it ends up in PostProcessingData.DriverPageSide. Unlike PostProcessingData.PageSide, it's not
+    /// guessed from the page order, so it stays right when the driver discards blank pages.
+    /// </summary>
+    public bool ReportPageSide { get; set; }
 }
 
 /// <summary>

@@ -225,15 +225,19 @@ internal class TwainScanRunner
             {
                 _logger.LogDebug("NAPS2.TW - Expected memory transfer, but got native transfer?");
             }
+            var pageSide = _options.TwainOptions.ReportPageSide ? ReadPageSide(e) : 0;
             if (e.MemoryData != null)
             {
-                _twainEvents.MemoryBufferTransferred(ToMemoryBuffer(e.MemoryData, e.MemoryInfo));
+                var buffer = ToMemoryBuffer(e.MemoryData, e.MemoryInfo);
+                buffer.PageSide = pageSide;
+                _twainEvents.MemoryBufferTransferred(buffer);
             }
             else
             {
                 _twainEvents.NativeImageTransferred(new TwainNativeImage
                 {
-                    Buffer = ByteString.FromStream(e.GetNativeImageStream())
+                    Buffer = ByteString.FromStream(e.GetNativeImageStream()),
+                    PageSide = pageSide
                 });
             }
         }
@@ -241,6 +245,34 @@ internal class TwainScanRunner
         {
             _logger.LogError(ex, "Error sending TWAIN data transfer event");
         }
+    }
+
+    /// <summary>TWEI_PAGESIDE of the image just transferred (1 = front, 2 = back), or 0 if the driver doesn't report it.</summary>
+    private int ReadPageSide(DataTransferredEventArgs e)
+    {
+        try
+        {
+            foreach (var info in e.GetExtImageInfo(ExtendedImageInfo.PageSide))
+            {
+                try
+                {
+                    if (info.ReturnCode != ReturnCode.Success || info.NumItems < 1) continue;
+                    var side = Convert.ToInt32(info.ReadValues()[0]);
+                    _logger.LogDebug("NAPS2.TW - TWEI_PAGESIDE: {Side}", side);
+                    return side is 1 or 2 ? side : 0;
+                }
+                finally
+                {
+                    // Frees the memory the driver allocated for the value
+                    info.Dispose();
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "NAPS2.TW - Could not read TWEI_PAGESIDE");
+        }
+        return 0;
     }
 
     private void TransferReady(object? sender, TransferReadyEventArgs e)
@@ -393,6 +425,12 @@ internal class TwainScanRunner
         if (_options.TwainOptions.AutoRotateInDriver)
         {
             TrySetTrue(source.Capabilities.ICapAutomaticRotate, "ICAP_AUTOMATICROTATE");
+        }
+
+        // Extended image info, to read the side of the sheet of each image (TWEI_PAGESIDE)
+        if (_options.TwainOptions.ReportPageSide)
+        {
+            TrySetTrue(source.Capabilities.ICapExtImageInfo, "ICAP_EXTIMAGEINFO");
         }
 
         // Blank page discarding in the driver

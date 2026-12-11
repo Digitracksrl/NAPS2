@@ -20,6 +20,7 @@ internal class TwainImageProcessor : ITwainEvents, IDisposable
     private int _transferredHeight;
     private long _transferredPixels;
     private long _totalPixels;
+    private int _pageSide;
     private readonly TwainProgressEstimator _progressEstimator;
 
     public TwainImageProcessor(ScanningContext scanningContext, ScanOptions options, IScanEvents scanEvents,
@@ -40,6 +41,7 @@ internal class TwainImageProcessor : ITwainEvents, IDisposable
         _transferredWidth = 0;
         _transferredHeight = 0;
         _transferredPixels = 0;
+        _pageSide = 0;
         _totalPixels = _currentImageData == null ? 0 : _currentImageData.Width * (long) _currentImageData.Height;
         _progressEstimator.MarkStart(_totalPixels);
     }
@@ -47,6 +49,7 @@ internal class TwainImageProcessor : ITwainEvents, IDisposable
     public void NativeImageTransferred(TwainNativeImage nativeImage)
     {
         using var image = _scanningContext.ImageContext.Load(new MemoryStream(nativeImage.Buffer.ToByteArray()));
+        DriverPageSides.Set(image, DriverPageSides.FromTwain(nativeImage.PageSide));
         _callback(image);
         _progressEstimator.MarkCompletion();
     }
@@ -74,6 +77,7 @@ internal class TwainImageProcessor : ITwainEvents, IDisposable
             return;
         }
 
+        if (memoryBuffer.PageSide != 0) _pageSide = memoryBuffer.PageSide;
         _transferredPixels += memoryBuffer.Columns * (long) memoryBuffer.Rows;
         _transferredWidth = Math.Max(_transferredWidth, memoryBuffer.Columns + memoryBuffer.XOffset);
         _transferredHeight = Math.Max(_transferredHeight, memoryBuffer.Rows + memoryBuffer.YOffset);
@@ -129,6 +133,7 @@ internal class TwainImageProcessor : ITwainEvents, IDisposable
                 ReallocImage(_transferredWidth, _transferredHeight);
             }
             _progressEstimator.MarkCompletion();
+            DriverPageSides.Set(_currentImage, DriverPageSides.FromTwain(_pageSide));
             _callback(_currentImage);
             _currentImage = null;
         }

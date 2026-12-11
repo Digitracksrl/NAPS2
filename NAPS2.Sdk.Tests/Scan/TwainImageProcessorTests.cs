@@ -72,6 +72,27 @@ public class TwainImageProcessorTests : ContextualTests
     }
 
     [Fact]
+    public void PageSideReportedByTheDriver()
+    {
+        // TWEI_PAGESIDE travels with the buffer: 1 is the front, 2 the back, 0 not reported.
+        foreach (var (side, expected) in new[] { (1, PageSide.Front), (2, PageSide.Back), (0, PageSide.Unknown) })
+        {
+            _processor.PageStart(new TwainPageStart { ImageData = CreateColorImageData(1, 1) });
+            _processor.MemoryBufferTransferred(new TwainMemoryBuffer
+            {
+                Buffer = ByteString.CopyFrom(0xFF, 0x00, 0x00, 0x00),
+                Columns = 1,
+                Rows = 1,
+                BytesPerRow = 4,
+                PageSide = side
+            });
+            _processor.Flush();
+            Assert.Equal(expected, DriverPageSides.Take(_images[^1]));
+            Assert.Equal(PageSide.Unknown, DriverPageSides.Take(_images[^1])); // taken once
+        }
+    }
+
+    [Fact]
     public void SingleImageTwoBuffers()
     {
         _processor.PageStart(new TwainPageStart

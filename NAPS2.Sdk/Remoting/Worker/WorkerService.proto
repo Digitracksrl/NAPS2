@@ -179,6 +179,8 @@ message TwainImageData {
 
 message TwainNativeImage {
 	bytes buffer = 1;
+	// TWEI_PAGESIDE as reported by the driver (1 = front, 2 = back), 0 if not reported.
+	int32 pageSide = 2;
 }
 
 message TwainMemoryBuffer {
@@ -188,6 +190,8 @@ message TwainMemoryBuffer {
 	int32 xOffset = 4;
 	int32 yOffset = 5;
 	int32 bytesPerRow = 6;
+	// TWEI_PAGESIDE as reported by the driver (1 = front, 2 = back), 0 if not reported.
+	int32 pageSide = 7;
 }
 
 message TwainTransferCanceled {
