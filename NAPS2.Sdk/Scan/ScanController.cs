@@ -148,6 +148,10 @@ public class ScanController
     public IAsyncEnumerable<ProcessedImage> Scan(ScanOptions options, CancellationToken cancelToken = default)
     {
         options = _scanOptionsValidator.ValidateAll(options, _scanningContext, true);
+        if (options.Driver != Driver.Twain)
+        {
+            options.FeederStop?.Answer(false, $"Not supported with {options.Driver}");
+        }
         int pageNumber = 0;
 
         Exception? scanError = null;
@@ -237,6 +241,7 @@ public class ScanController
             }
             finally
             {
+                options.FeederStop?.Answer(false, "The scan had ended");
                 ScanEndCallback();
             }
         });

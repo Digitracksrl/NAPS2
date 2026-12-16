@@ -31,7 +31,14 @@ internal class RemoteTwainController : ITwainController
     public async Task StartScan(ScanOptions options, ITwainEvents twainEvents, CancellationToken cancelToken)
     {
         using var workerContext = CreateWorker(options);
-        await workerContext.Service.TwainScan(options, cancelToken, twainEvents);
+        var stopFeederTask = Task.CompletedTask;
+        using (options.FeederStop?.Requested.Register(
+                   () => stopFeederTask = StopFeeder(workerContext, options.FeederStop)))
+        {
+            await workerContext.Service.TwainScan(options, cancelToken, twainEvents);
+        }
+        // The worker always answers before the scan ends, but the answer might still be on its way
+        await stopFeederTask;
         if (cancelToken.IsCancellationRequested)
         {
             // We need to report cancellation so that TwainImageProcessor doesn't return a partial image
@@ -40,6 +47,20 @@ internal class RemoteTwainController : ITwainController
             // We also want to wait until the worker closes so we guarantee the parent process doesn't die before the
             // TWAIN process has a chance to clean up
             await workerContext.Stop();
+        }
+    }
+
+    private async Task StopFeeder(WorkerContext workerContext, FeederStop feederStop)
+    {
+        try
+        {
+            var result = await workerContext.Service.TwainStopFeeder();
+            feederStop.Answer(result.Stopped, result.Detail);
+        }
+        catch (Exception ex)
+        {
+            _scanningContext.Logger.LogError(ex, "Error asking the TWAIN worker to stop the feeder");
+            feederStop.Answer(false, ex.Message);
         }
     }
 

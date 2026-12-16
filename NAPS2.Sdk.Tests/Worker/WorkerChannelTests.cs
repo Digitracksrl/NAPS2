@@ -159,6 +159,52 @@ public class WorkerChannelTests : ContextualTests
         twainEvents.ReceivedCallsCount(4);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TwainStopFeeder(bool accepted)
+    {
+        var started = new TaskCompletionSource<bool>();
+        var twainController = Substitute.For<ITwainController>();
+        twainController.StartScan(Arg.Any<ScanOptions>(), Arg.Any<TwainEvents>(), Arg.Any<CancellationToken>())
+            .Returns(async x =>
+            {
+                var feederStop = ((ScanOptions) x[0]).FeederStop!;
+                started.SetResult(true);
+                while (!feederStop.IsRequested) await Task.Delay(5);
+                feederStop.Answer(accepted, "detail");
+                ((ITwainEvents) x[1]).PageStart(new TwainPageStart());
+            });
+        var twainEvents = Substitute.For<ITwainEvents>();
+
+        using var channel = Start(twainController: twainController);
+        var scan = channel.Client.TwainScan(new ScanOptions(), CancellationToken.None, twainEvents);
+        await started.Task;
+        var result = await channel.Client.TwainStopFeeder();
+        await scan;
+
+        Assert.Equal(new FeederStopResult(accepted, "detail"), result);
+        // The scan isn't cancelled: what was pending still arrives
+        twainEvents.Received(1).PageStart(Arg.Any<TwainPageStart>());
+    }
+
+    [Fact]
+    public async Task TwainStopFeeder_ScanEndsFirst()
+    {
+        var gate = new TaskCompletionSource<bool>();
+        var twainController = Substitute.For<ITwainController>();
+        twainController.StartScan(Arg.Any<ScanOptions>(), Arg.Any<TwainEvents>(), Arg.Any<CancellationToken>())
+            .Returns(gate.Task);
+
+        using var channel = Start(twainController: twainController);
+        var stop = channel.Client.TwainStopFeeder();
+        var scan = channel.Client.TwainScan(new ScanOptions(), CancellationToken.None, Substitute.For<ITwainEvents>());
+        gate.SetResult(true);
+        await scan;
+
+        Assert.False((await stop).Stopped);
+    }
+
     private class MockRemoteScanController : IRemoteScanController
     {
         public List<ProcessedImage> Images { get; set; } = [];

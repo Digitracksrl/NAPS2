@@ -1,4 +1,5 @@
-﻿using NAPS2.Ocr;
+﻿using System.Xml.Serialization;
+using NAPS2.Ocr;
 using NAPS2.Serialization;
 
 namespace NAPS2.Scan;
@@ -157,9 +158,19 @@ public class ScanOptions
 
     public KeyValueScanOptions KeyValueOptions { get; set; } = new();
 
+    /// <summary>
+    /// If non-null, can be used to stop the feeder during the scan without cancelling it. Only supported by TWAIN, when the
+    /// driver implements it (DAT_PENDINGXFERS / MSG_STOPFEEDER).
+    /// </summary>
+    [XmlIgnore]
+    public FeederStop? FeederStop { get; set; }
+
     public ScanOptions Clone()
     {
         // Easy deep copy. Ideally we'd do this in a more efficient way.
-        return this.ToXml().FromXml<ScanOptions>();
+        var clone = this.ToXml().FromXml<ScanOptions>();
+        // This is a live object shared with the caller, not a setting
+        clone.FeederStop = FeederStop;
+        return clone;
     }
 }

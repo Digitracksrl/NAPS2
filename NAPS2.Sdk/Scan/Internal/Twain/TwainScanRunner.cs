@@ -1,4 +1,5 @@
 #if !MAC
+using System.Runtime.InteropServices;
 using System.Threading;
 using Google.Protobuf;
 using Microsoft.Extensions.Logging;
@@ -290,10 +291,45 @@ internal class TwainScanRunner
             {
                 e.CancelAll = true;
             }
+            else if (_options.FeederStop is { IsRequested: true, IsAnswered: false } feederStop)
+            {
+                StopFeeder(feederStop);
+            }
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error sending TWAIN transfer ready event");
+        }
+    }
+
+    /// <summary>
+    /// Asks the driver to stop the feeder. Per the TWAIN spec this is only valid in state 6, i.e. when an image is ready to
+    /// be transferred. The images of the sheets that already went through are still pending after this: they're transferred
+    /// as usual, and the source disables itself after the last one.
+    /// </summary>
+    private void StopFeeder(FeederStop feederStop)
+    {
+        // TW_PENDINGXFERS (Count: 16 bits, EOJ: 32 bits). NTwain has it as internal, so we call the DSM entry directly.
+        var pendingXfers = Marshal.AllocHGlobal(8);
+        try
+        {
+            Marshal.WriteInt64(pendingXfers, 0);
+            var rc = _source!.DGCustom.DsmEntry(
+                DataGroups.Control, DataArgumentType.PendingXfers, Message.StopFeeder, pendingXfers);
+            var detail = rc == ReturnCode.Success
+                ? $"MSG_STOPFEEDER: {rc}"
+                : $"MSG_STOPFEEDER: {rc}, {_source.GetStatus().ConditionCode}";
+            _logger.LogDebug("NAPS2.TW - {Detail}", detail);
+            feederStop.Answer(rc == ReturnCode.Success, detail);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "NAPS2.TW - Error stopping the feeder");
+            feederStop.Answer(false, $"MSG_STOPFEEDER: {ex.Message}");
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(pendingXfers);
         }
     }
 

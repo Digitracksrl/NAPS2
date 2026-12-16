@@ -229,6 +229,13 @@ internal class WorkerServiceAdapter
         }
     }
 
+    public async Task<FeederStopResult> TwainStopFeeder()
+    {
+        var resp = await _client.TwainStopFeederAsync(new TwainStopFeederRequest());
+        RemotingHelper.HandleErrors(resp.Error);
+        return new FeederStopResult(resp.Stopped, string.IsNullOrEmpty(resp.Detail) ? null : resp.Detail);
+    }
+
     public async Task<List<ScanDevice>> TwainGetDeviceList(ScanOptions options)
     {
         try

@@ -19,6 +19,7 @@ service WorkerService {
 	rpc TwainGetDeviceList (GetDeviceListRequest) returns (GetDeviceListResponse) {}
 	rpc TwainGetCaps (GetCapsRequest) returns (GetCapsResponse) {}
 	rpc TwainScan (TwainScanRequest) returns (stream TwainScanResponse) {}
+	rpc TwainStopFeeder (TwainStopFeederRequest) returns (TwainStopFeederResponse) {}
 	rpc StopWorker (StopWorkerRequest) returns (StopWorkerResponse) {}
 }
 
@@ -160,6 +161,15 @@ message TwainScanResponse {
 		TwainMemoryBuffer memoryBuffer = 4;
 		TwainTransferCanceled transferCanceled = 5;
 	}
+}
+
+message TwainStopFeederRequest {
+}
+
+message TwainStopFeederResponse {
+	NAPS2.Remoting.Error error = 1;
+	bool stopped = 2;
+	string detail = 3;
 }
 
 message TwainPageStart {

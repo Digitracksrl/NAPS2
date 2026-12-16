@@ -24,6 +24,8 @@ internal class WorkerServiceImpl : WorkerService.WorkerServiceBase
     private readonly ThumbnailRenderer _thumbnailRenderer;
     private readonly IMapiWrapper _mapiWrapper;
     private readonly ITwainController _twainController;
+    // Each worker runs a single TWAIN scan. It's created here, not when the scan starts, as the request may arrive first.
+    private readonly FeederStop _feederStop = new();
 
     private readonly AutoResetEvent _ongoingCallFinished = new(false);
     private int _ongoingCallCount;
@@ -394,13 +396,34 @@ internal class WorkerServiceImpl : WorkerService.WorkerServiceBase
                 })
             );
             var options = request.OptionsXml.FromXml<ScanOptions>();
+            options.FeederStop = _feederStop;
             await _twainController.StartScan(options, twainEvents, context.CancellationToken);
         }
         catch (Exception e)
         {
             sequencedWriter.Write(new TwainScanResponse { Error = RemotingHelper.ToError(e) });
         }
+        _feederStop.Answer(false, "The scan had ended");
         await sequencedWriter.WaitForCompletion();
+    }
+
+    public override async Task<TwainStopFeederResponse> TwainStopFeeder(TwainStopFeederRequest request,
+        ServerCallContext context)
+    {
+        using var callRef = StartCall();
+        try
+        {
+            var result = await _feederStop.Request();
+            return new TwainStopFeederResponse
+            {
+                Stopped = result.Stopped,
+                Detail = result.Detail ?? ""
+            };
+        }
+        catch (Exception e)
+        {
+            return new TwainStopFeederResponse { Error = RemotingHelper.ToError(e) };
+        }
     }
 
     public event EventHandler? OnStop;
