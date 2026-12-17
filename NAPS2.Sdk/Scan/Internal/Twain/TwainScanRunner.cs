@@ -316,8 +316,9 @@ internal class TwainScanRunner
             Marshal.WriteInt64(pendingXfers, 0);
             var rc = _source!.DGCustom.DsmEntry(
                 DataGroups.Control, DataArgumentType.PendingXfers, Message.StopFeeder, pendingXfers);
+            // Count is how many images the driver says are still to be transferred, or -1 if it doesn't know.
             var detail = rc == ReturnCode.Success
-                ? $"MSG_STOPFEEDER: {rc}"
+                ? $"MSG_STOPFEEDER: {rc}, Count: {Marshal.ReadInt16(pendingXfers)}"
                 : $"MSG_STOPFEEDER: {rc}, {_source.GetStatus().ConditionCode}";
             _logger.LogDebug("NAPS2.TW - {Detail}", detail);
             feederStop.Answer(rc == ReturnCode.Success, detail);
